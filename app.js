@@ -315,6 +315,8 @@ function hud() {
 function autopilot() {
   const A = auto; const look = 26 + S.v * 0.8;
   const g = gates[S.gi]; let tx = g && g.z - S.z < 140 ? g.x : lineX(S.z + look) * 0.6, tz = g && g.z - S.z < 140 ? g.z : S.z + look;
+  const kk = A.seekKick && kickers.find((k) => k.z - S.z > 3 && k.z - S.z < 130);
+  if (kk) { tx = kk.x; tz = kk.z; }
   let want = Math.atan2(tx - S.x, Math.max(8, tz - S.z));
   for (const tr of treesNear(S.x + Math.sin(S.h) * 18, S.z + Math.cos(S.h) * 18, 2)) {
     const dz = tr.z - S.z, dx = tr.x - (S.x + Math.sin(S.h) * dz); if (dz > 2 && dz < 30 && Math.abs(dx) < 3.2) { want += (dx > 0 ? -1 : 1) * 0.5; break; }
