@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>샤모니 스키 시뮬레이터 — Google AI Studio(Gemini)가 설계하는 1인칭 3D 프리라이드 스키</title>
+<meta name="description" content="절차적으로 만든 알프스 설원을 1인칭으로 내려오는 3D 프리라이드 스키 게임. 깃발 게이트, 킥커 점프, 360 스핀, 숲길. Gemini가 코스를 설계하고 AI 코치가 런을 평가합니다. 무료, 한국어/영어, 모바일 터치.">
+<meta name="keywords" content="샤모니, 스키 게임, 스키 시뮬레이터, 프리라이드, 1인칭 스키, 3D 스키, Three.js 게임, 절차적 지형, Google AI Studio, Gemini API, AI 게임, ski game, freeride">
+<link rel="canonical" href="https://djai32521.github.io/Chamonix_Ski_Sim/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="샤모니 스키 시뮬레이터 — 1인칭 3D 프리라이드">
+<meta property="og:description" content="몽블랑 아래 절차적 알프스 설원, Gemini가 설계한 코스를 1인칭으로 활강.">
+<meta property="og:url" content="https://djai32521.github.io/Chamonix_Ski_Sim/">
+<meta property="og:image" content="https://djai32521.github.io/Chamonix_Ski_Sim/og.png">
+<meta name="theme-color" content="#2b6cb0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛷️</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"샤모니 스키 시뮬레이터 (Chamonix Ski Sim)","url":"https://djai32521.github.io/Chamonix_Ski_Sim/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Ski simulation","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js 1인칭 3D 프리라이드 스키. 절차적 알프스 지형, Google AI Studio의 Gemini가 코스를 설계하고 런을 평가."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="cv" aria-label="3D ski"></canvas>
+<div id="vignette" class="vignette"></div>
+
+<header class="top">
+  <div class="brand"><span class="logo">⛷️</span><div><b data-i18n="appName">샤모니 스키 시뮬레이터</b><small data-i18n="tagline"></small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<div id="hud" class="hud" hidden>
+  <div class="speedo"><b id="hSpeed">0</b><small data-i18n="kmh">km/h</small></div>
+  <div class="stats">
+    <div><small data-i18n="time">시간</small><b id="hTime">0.0</b></div>
+    <div><small data-i18n="score">점수</small><b id="hScore">0</b></div>
+    <div><small data-i18n="gates">게이트</small><b id="hGates">0</b></div>
+    <div><small data-i18n="alt">고도</small><b id="hAlt">0</b></div>
+  </div>
+  <div class="runname" id="hRun"></div>
+  <div class="prog"><i id="hProg"></i><span class="flag">🏁</span></div>
+  <canvas id="mini" width="120" height="240"></canvas>
+  <div class="pop" id="pop"></div>
+</div>
+
+<div class="pad" id="pad" hidden>
+  <div class="lr"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="ud"><button data-k="tuck">⏫</button><button data-k="jump">⤒</button><button data-k="brake">⏬</button></div>
+</div>
+
+<section id="startScr" class="overlay">
+  <div class="panel">
+    <div class="kick" data-i18n="kick"></div>
+    <h1 data-i18n="heroTitle"></h1>
+    <p class="muted" data-i18n="heroSub"></p>
+    <h3 class="sect" data-i18n="pickRun">코스 선택</h3>
+    <div class="runs" id="runList"></div>
+    <div class="gen"><input id="designIn" data-i18n-ph="designPh" placeholder=""><button id="designBtn" class="ghost" data-i18n="design">✨ Gemini 코스 디자인</button></div>
+    <div class="row"><button id="startBtn" class="primary big" data-i18n="start">⛷️ 출발</button></div>
+    <ul class="howto"><li data-i18n="how1"></li><li data-i18n="how2"></li><li data-i18n="how3"></li><li data-i18n="how4"></li></ul>
+  </div>
+</section>
+
+<section id="endScr" class="overlay" hidden>
+  <div class="panel wide">
+    <div class="kick" data-i18n="runOver">런 종료</div>
+    <h1 id="endTitle"></h1>
+    <div class="kpis" id="endKpis"></div>
+    <div class="card report">
+      <div class="head"><h3 data-i18n="coach">AI 코치의 런 리뷰</h3><button id="coachBtn" class="primary sm" data-i18n="coachBtn">평가 받기</button></div>
+      <div id="coach" class="muted" data-i18n="coachEmpty"></div>
+    </div>
+    <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 다시 타기</button><button id="otherBtn" class="ghost big" data-i18n="other">🗺️ 다른 코스</button></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Chamonix_Ski_Sim" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium</option>
+        <option value="custom" data-i18n="modelCustom">직접 입력…</option>
+      </select>
+      <input id="modelIn" placeholder="gemini-..." hidden>
+    </label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
